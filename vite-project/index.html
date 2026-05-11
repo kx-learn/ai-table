@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 表单生成器 - 低代码平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #1E293B; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 20px 40px rgba(59, 130, 246, 0.1); }
+        @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .animate-pulse-dot { animation: pulse-dot 1.5s ease-in-out infinite; }
+        @keyframes progress-stripe {
+            0% { background-position: 0 0; }
+            100% { background-position: 40px 0; }
+        }
+        .progress-animate {
+            background-image: linear-gradient(45deg, rgba(255,255,255,0.15) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.15) 50%, rgba(255,255,255,0.15) 75%, transparent 75%, transparent);
+            background-size: 40px 40px;
+            animation: progress-stripe 1s linear infinite;
+        }
+        @keyframes blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+        .typing-cursor::after { content: '▋'; animation: blink 0.8s infinite; color: #3B82F6; }
+        @keyframes log-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .log-new { animation: log-in 0.3s ease-out; }
+        .tab-btn { transition: all 0.2s; }
+        .tab-btn.active { background: rgba(59, 130, 246, 0.2); color: #60A5FA; border-color: rgba(59, 130, 246, 0.5); }
+        .table-row-hover:hover { background: rgba(59, 130, 246, 0.1); }
+        .table-row-selected { background: rgba(59, 130, 246, 0.2) !important; border-color: rgba(59, 130, 246, 0.5); }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 min-h-screen text-white">
+    
+    <nav class="border-b border-slate-700/50 bg-slate-900/80 backdrop-blur-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold">AI Form Builder</h1>
+                        <p class="text-xs text-slate-400">低代码表单生成平台</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span class="px-3 py-1 bg-green-500/20 text-green-400 text-xs rounded-full flex items-center gap-1">
+                        <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+                        Agent 运行中
+                    </span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-6 py-8">
+        
+        <div class="text-center mb-8">
+            <h2 class="text-4xl font-bold mb-4">
+                <span class="bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+                    用自然语言描述表单
+                </span>
+            </h2>
+            <p class="text-slate-400 max-w-2xl mx-auto">
+                输入你的表单需求，AI Agent 将自动生成精美的表单代码。
+            </p>
+        </div>
+
+        <!-- 状态切换标签 -->
+        <div class="flex justify-center gap-3 mb-6">
+            <button onclick="switchMode('running')" id="tab-running" class="tab-btn px-5 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-sm transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                执行中
+            </button>
+            <button onclick="switchMode('completed')" id="tab-completed" class="tab-btn px-5 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-sm transition flex items-center gap-2 active">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                已完成
+            </button>
+        </div>
+
+        <!-- ==================== 执行中状态 ==================== -->
+        <div id="panel-running" class="hidden">
+            <div class="bg-slate-800/50 backdrop-blur rounded-2xl border border-slate-700/50 overflow-hidden mb-8">
+                <div class="bg-slate-900/50 px-6 py-4 border-b border-slate-700/50 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="flex gap-1.5">
+                            <span class="w-3 h-3 rounded-full bg-red-500"></span>
+                            <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
+                            <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                        </div>
+                        <span class="font-medium">Agent 执行监控</span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <span id="agentStatusRunning" class="text-sm text-blue-400 flex items-center gap-2">
+                            <span class="w-2 h-2 bg-blue-400 rounded-full animate-pulse-dot"></span>
+                            执行中...
+                        </span>
+                        <button onclick="startDemo()" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm transition">
+                            重播演示
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="px-6 py-4 border-b border-slate-700/30">
+                    <div class="flex items-center gap-6 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="text-2xl font-bold text-blue-400" id="overallProgressRunning">0</span>
+                            <span class="text-slate-400">%</span>
+                        </div>
+                        <div class="flex-1">
+                            <div class="h-3 bg-slate-700/50 rounded-full overflow-hidden">
+                                <div id="progressBarRunning" class="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full transition-all duration-500 progress-animate" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <span class="text-sm text-slate-400" id="taskCountRunning">0 / 6 任务完成</span>
+                    </div>
+                </div>
+                
+                <div class="grid lg:grid-cols-3 divide-x divide-slate-700/50">
+                    <div class="p-4 max-h-80 overflow-y-auto custom-scrollbar">
+                        <h3 class="text-sm font-medium text-slate-400 mb-3 flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                            </svg>
+                            任务队列
+                        </h3>
+                        <div id="taskListRunning" class="space-y-2"></div>
+                    </div>
+                    
+                    <div class="p-4 max-h-80 overflow-y-auto custom-scrollbar">
+                        <h3 class="text-sm font-medium text-slate-400 mb-3 flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                            实时日志
+                        </h3>
+                        <div id="logContainerRunning" class="font-mono text-xs space-y-1"></div>
+                    </div>
+                    
+                    <div class="p-4 max-h-80 overflow-y-auto custom-scrollbar">
+                        <h3 class="text-sm font-medium text-slate-400 mb-3 flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                            </svg>
+                            Agent 状态
+                        </h3>
+                        <div id="agentStateRunning" class="space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 已完成状态 ==================== -->
+        <div id="panel-completed">
+            
+            <!-- 历史记录表格 -->
+            <div class="bg-slate-800/50 backdrop-blur rounded-2xl border border-slate-700/50 overflow-hidden mb-6">
+                <div class="bg-slate-900/50 px-6 py-4 border-b border-slate-700/50 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                        </svg>
+                        <span class="font-medium">生成历史记录</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-sm text-slate-400">共 <span class="text-white font-medium">4</span> 条记录</span>
+                        <button onclick="switchMode('running'); startDemo();" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm transition flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                            </svg>
+                            新建任务
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-slate-900/50">
+                            <tr class="text-left text-sm text-slate-400 border-b border-slate-700/50">
+                                <th class="px-6 py-3 font-medium">任务ID</th>
+                                <th class="px-6 py-3 font-medium">表单类型</th>
+                                <th class="px-6 py-3 font-medium">需求描述</th>
+                                <th class="px-6 py-3 font-medium">字段数</th>
+                                <th class="px-6 py-3 font-medium">执行耗时</th>
+                                <th class="px-6 py-3 font-medium">状态</th>
+                                <th class="px-6 py-3 font-medium">创建时间</th>
+                                <th class="px-6 py-3 font-medium">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-700/30">
+                            <tr class="table-row-hover cursor-pointer transition" onclick="selectRow(this, 'task-001')" id="row-task-001">
+                                <td class="px-6 py-4 text-sm">
+                                    <span class="font-mono text-blue-400">#001</span>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="px-2 py-1 bg-purple-500/20 text-purple-400 text-xs rounded">用户注册</span>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-slate-300 max-w-xs truncate" title="创建一个用户注册表单，包含用户名、邮箱、密码、确认密码字段...">
+                                    创建一个用户注册表单，包含用户名、邮箱、密码、确认密码字段...
+                                </td>
+                                <td class="px-6 py-4 text-sm">
+                                    <span class="flex items-center gap-1">
+                                        <span class="w-5 h-5 bg-blue-500/20 text-blue-400 rounded text-xs flex items-center justify-center">4</span>
+                                        个字段
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-sm">
+                                    <span class="text-green-400">2.3s</span>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="px-2 py-1 bg-green-500/20 text-green-400 text-xs rounded flex items-center gap-1 w-fit">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                        </svg>
+                                        成功
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-slate-400">
+                                    2026-05-11 09:30:15
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-2">
+                                        <button onclick="event.stopPropagation(); viewDetail('task-001')" class="p-1.5 hover:bg-slate-700 rounded transition" title="查看详情">
+                                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                            </svg>
+                                        </button>
+                                        <button onclick="event.stopPropagation(); copyTask('task-001')" class="p-1.5 hover:bg-slate-700 rounded transition" title="复制代码">
+                                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                            </svg>
+                                        </button>
+                                        <button onclick="event.stopPropagation(); deleteTask('task-001')" class="p-1.5 hover:bg-red-500/20 rounded transition" title="删除">
+                                            <svg class="w-4 h-4 text-slate-400 hover:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="table-row-hover cursor-pointer transition" onclick="selectRow(this, 'task-002')" id="row-task-002">
+                                <td class="px-6 py-4 text-sm">
+                                    <span class="font-mono text-blue-400">#002</span>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="px-2 py-1 bg-emerald-500/20 text-emerald-400 text-xs rounded">意见反馈</span>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-slate-300 max-w-xs truncate" title="创建一个意见反馈表单...">
+                                    创建一个意见反馈表单，包含您的姓名、联系方式、反馈类型...
+                                </td>
+                                <td class="px-6 py-4 text-sm">
+                                    <span class="flex items-center gap-1">
+                                        <span class="w-5 h-5 bg-emerald-500/20 text-emerald-400 rounded text-xs flex items-center justify-center">4</span>
+                                        个字段
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-sm">
+                                    <span class="text-green-400">1.8s</span>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="px-2 py-1 bg-green-500/20 text-green-400 text-xs rounded flex items-center gap-1 w-fit">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                        </svg>
+                                        成功
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-slate-400">
+                                    2026-05-11 09:28:42
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-2">
+                                        <button onclick="event.stopPropagation(); viewDetail('task-002')" class="p-1.5 hover:bg-slate-700 rounded transition" title="查看详情">
+                                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                            </svg>
+                                        </button>
+                                        <button onclick="event.stopPropagation(); copyTask('task-002')" class="p-1.5 hover:bg-slate-700 rounded transition" title="复制代码">
+                                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                            </svg>
+                                        </button>
+                                        <button onclick="event.stopPropagation(); deleteTask('task-002')" class="p-1.5 hover:bg-red-500/20 rounded transition" title="删除">
+                                            <svg class="w-4 h-4 text-slate-400 hover:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="table-row-hover cursor-pointer transition" onclick="selectRow(this, 'task-003')" id="row-task-003">
+                                <td class="px-6 py-4 text-sm">
+                                    <span class="font-mono text-blue-400">#003</span>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="px-2 py-1 bg-amber-500/20 text-amber-400 text-xs rounded">调查问卷</span>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-slate-300 max-w-xs truncate" title="创建一个简单的调查问卷...">
+                                    创建一个简单的调查问卷，包含您的年龄、职业、满意度评分...
+                                </td>
+                                <td class="px-6 py-4 text-sm">
+                                    <span class="flex items-center gap-1">
+                                        <span class="w-5 h-5 bg-amber-500/20 text-amber-400 rounded text-xs flex items-center justify-center">3</span>
+                                        个字段
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-sm">
+                                    <span class="text-green-400">1.5s</span>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="px-2 py-1 bg-green-500/20 text-green-400 text-xs rounded flex items-center gap-1 w-fit">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                        </svg>
+                                        成功
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-slate-400">
+                                    2026-05-11 09:25:10
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-2">
+                                        <button onclick="event.stopPropagation(); viewDetail('task-003')" class="p-1.5 hover:bg-slate-700 rounded transition" title="查看详情">
+                                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                            </svg>
+                                        </button>
+                                        <button onclick="event.stopPropagation(); copyTask('task-003')" class="p-1.5 hover:bg-slate-700 rounded transition" title="复制代码">
+                                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                            </svg>
+                                        </button>
+                                        <button onclick="event.stopPropagation(); deleteTask('task-003')" class="p-1.5 hover:bg-red-500/20 rounded transition" title="删除">
+                                            <svg class="w-4 h-4 text-slate-400 hover:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="table-row-hover cursor-pointer transition bg-red-500/5" onclick="selectRow(this, 'task-004')" id="row-task-004">
+                                <td class="px-6 py-4 text-sm">
+                                    <span class="font-mono text-slate-500">#004</span>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="px-2 py-1 bg-slate-500/20 text-slate-400 text-xs rounded">未知类型</span>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-slate-500 max-w-xs truncate">
+                                    模糊的描述，无法识别表单类型
+                                </td>
+                                <td class="px-6 py-4 text-sm">
+                                    <span class="text-slate-500">-</span>
+                                </td>
+                                <td class="px-6 py-4 text-sm">
+                                    <span class="text-red-400">0.8s</span>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="px-2 py-1 bg-red-500/20 text-red-400 text-xs rounded flex items-center gap-1 w-fit">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                        </svg>
+                                        失败
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-slate-500">
+                                    2026-05-11 09:20:33
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-2">
+                                        <button onclick="event.stopPropagation(); viewDetail('task-004')" class="p-1.5 hover:bg-slate-700 rounded transition" title="查看详情">
+                                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                            </svg>
+                                        </button>
+                                        <button onclick="event.stopPropagation(); retryTask('task-004')" class="p-1.5 hover:bg-blue-500/20 rounded transition" title="重试">
+                                            <svg class="w-4 h-4 text-slate-400 hover:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                            </svg>
+                                        </button>
+                                        <button onclick="event.stopPropagation(); deleteTask('task-004')" class="p-1.5 hover:bg-red-500/20 rounded transition" title="删除">
+                                            <svg class="w-4 h-4 text-slate-400 hover:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- 分页 -->
+                <div class="px-6 py-4 border-t border-slate-700/50 flex items-center justify-between">
+                    <span class="text-sm text-slate-400">显示 1-4 条，共 4 条</span>
+                    <div class="flex items-center gap-2">
+                        <button class="px-3 py-1 bg-slate-700 text-slate-400 rounded text-sm cursor-not-allowed" disabled>上一页</button>
+                        <button class="px-3 py-1 bg-blue-600 text-white rounded text-sm">1</button>
+                        <button class="px-3 py-1 bg-slate-700 text-slate-400 rounded text-sm cursor-not-allowed" disabled>下一页</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Agent 执行监控面板 -->
+            <div class="bg-slate-800/50 backdrop-blur rounded-2xl border border-green-500/30 overflow-hidden mb-8">
+                <div class="bg-slate-900/50 px-6 py-4 border-b border-slate-700/50 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="flex gap-1.5">
+                            <span class="w-3 h-3 rounded-full bg-red-500"></span>
+                            <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
+                            <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                        </div>
+                        <span class="font-medium">Agent 执行监控 - 任务 #001</span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <span class="text-sm text-green-400 flex items-center gap-2">
+                            <span class="w-2 h-2 bg-green-400 rounded-full"></span>
+                            任务完成
+                        </span>
+                        <button onclick="switchMode('running'); startDemo();" class="px-4 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm transition">
+                            重新执行
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="px-6 py-4 border-b border-slate-700/30">
+                    <div class="flex items-center gap-6 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="text-2xl font-bold text-green-400">100</span>
+                            <span class="text-slate-400">%</span>
+                        </div>
+                        <div class="flex-1">
+                            <div class="h-3 bg-slate-700/50 rounded-full overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-green-500 to-emerald-500 rounded-full" style="width: 100%"></div>
+                            </div>
+                        </div>
+                        <span class="text-sm text-green-400">6 / 6 任务完成</span>
+                    </div>
+                </div>
+                
+                <div class="grid lg:grid-cols-3 divide-x divide-slate-700/50">
+                    <div class="p-4 max-h-80 overflow-y-auto custom-scrollbar">
+                        <h3 class="text-sm font-medium text-slate-400 mb-3">任务队列</h3>
+                        <div class="space-y-2">
+                            <div class="flex items-center gap-3 p-2 rounded-lg bg-green-500/10"><span class="text-lg">📥</span><div class="flex-1"><div class="text-sm">接收用户需求</div><div class="text-xs text-green-400">已完成</div></div><span>✅</span></div>
+                            <div class="flex items-center gap-3 p-2 rounded-lg bg-green-500/10"><span class="text-lg">🧠</span><div class="flex-1"><div class="text-sm">意图识别与分析</div><div class="text-xs text-green-400">已完成</div></div><span>✅</span></div>
+                            <div class="flex items-center gap-3 p-2 rounded-lg bg-green-500/10"><span class="text-lg">🏗️</span><div class="flex-1"><div class="text-sm">生成表单结构</div><div class="text-xs text-green-400">已完成</div></div><span>✅</span></div>
+                            <div class="flex items-center gap-3 p-2 rounded-lg bg-green-500/10"><span class="text-lg">🎨</span><div class="flex-1"><div class="text-sm">生成样式代码</div><div class="text-xs text-green-400">已完成</div></div><span>✅</span></div>
+                            <div class="flex items-center gap-3 p-2 rounded-lg bg-green-500/10"><span class="text-lg">✅</span><div class="flex-1"><div class="text-sm">数据验证规则</div><div class="text-xs text-green-400">已完成</div></div><span>✅</span></div>
+                            <div class="flex items-center gap-3 p-2 rounded-lg bg-green-500/10"><span class="text-lg">✨</span><div class="flex-1"><div class="text-sm">最终渲染输出</div><div class="text-xs text-green-400">已完成</div></div><span>✅</span></div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-4 max-h-80 overflow-y-auto custom-scrollbar">
+                        <h3 class="text-sm font-medium text-slate-400 mb-3">执行日志</h3>
+                        <div class="font-mono text-xs space-y-1">
+                            <div class="flex items-start gap-2 py-1 text-slate-400"><span class="opacity-50">09:30:15</span><span>💬</span><span class="flex-1">用户提交需求：创建用户注册表单</span></div>
+                            <div class="flex items-start gap-2 py-1 text-blue-400"><span class="opacity-50">09:30:15</span><span>⚙️</span><span class="flex-1">正在解析自然语言输入...</span></div>
+                            <div class="flex items-start gap-2 py-1 text-green-400"><span class="opacity-50">09:30:16</span><span>✅</span><span class="flex-1">识别到表单类型：注册表单</span></div>
+                            <div class="flex items-start gap-2 py-1 text-blue-400"><span class="opacity-50">09:30:16</span><span>⚙️</span><span class="flex-1">提取字段：用户名, 邮箱, 密码...</span></div>
+                            <div class="flex items-start gap-2 py-1 text-green-400"><span class="opacity-50">09:30:17</span><span>✅</span><span class="flex-1">意图分析完成</span></div>
+                            <div class="flex items-start gap-2 py-1 text-blue-400"><span class="opacity-50">09:30:18</span><span>⚙️</span><span class="flex-1">生成 HTML 标签结构...</span></div>
+                            <div class="flex items-start gap-2 py-1 text-green-400"><span class="opacity-50">09:30:19</span><span>✅</span><span class="flex-1">HTML 结构生成完成</span></div>
+                            <div class="flex items-start gap-2 py-1 text-blue-400"><span class="opacity-50">09:30:19</span><span>⚙️</span><span class="flex-1">应用 Tailwind CSS 样式...</span></div>
+                            <div class="flex items-start gap-2 py-1 text-green-400"><span class="opacity-50">09:30:20</span><span>✅</span><span class="flex-1">样式代码生成完成</span></div>
+                            <div class="flex items-start gap-2 py-1 text-blue-400"><span class="opacity-50">09:30:20</span><span>⚙️</span><span class="flex-1">添加验证规则...</span></div>
+                            <div class="flex items-start gap-2 py-1 text-green-400"><span class="opacity-50">09:30:21</span><span>✅</span><span class="flex-1">🎉 表单生成完成！</span></div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-4 max-h-80 overflow-y-auto custom-scrollbar">
+                        <h3 class="text-sm font-medium text-slate-400 mb-3">Agent 状态</h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center gap-3 p-2 rounded-lg bg-green-500/10">
+                                <div class="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center">
+                                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                </div>
+                                <div class="flex-1"><div class="text-sm font-medium">Intent Agent</div><div class="text-xs text-green-400">已完成</div></div>
+                                <div class="w-2 h-2 rounded-full bg-green-400"></div>
+                            </div>
+                            <div class="flex items-center gap-3 p-2 rounded-lg bg-green-500/10">
+                                <div class="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center">
+                                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                </div>
+                                <div class="flex-1"><div class="text-sm font-medium">Builder Agent</div><div class="text-xs text-green-400">已完成</div></div>
+                                <div class="w-2 h-2 rounded-full bg-green-400"></div>
+                            </div>
+                            <div class="flex items-center gap-3 p-2 rounded-lg bg-green-500/10">
+                                <div class="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center">
+                                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                </div>
+                                <div class="flex-1"><div class="text-sm font-medium">Validator Agent</div><div class="text-xs text-green-400">已完成</div></div>
+                                <div class="w-2 h-2 rounded-full bg-green-400"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 p-4 bg-slate-900/50 rounded-xl">
+                            <h4 class="text-sm font-medium text-slate-400 mb-3">执行统计</h4>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="text-center p-3 bg-slate-800/50 rounded-lg">
+                                    <div class="text-2xl font-bold text-green-400">2.3s</div>
+                                    <div class="text-xs text-slate-500">总耗时</div>
+                                </div>
+                                <div class="text-center p-3 bg-slate-800/50 rounded-lg">
+                                    <div class="text-2xl font-bold text-blue-400">15</div>
+                                    <div class="text-xs text-slate-500">日志条数</div>
+                                </div>
+                                <div class="text-center p-3 bg-slate-800/50 rounded-lg">
+                                    <div class="text-2xl font-bold text-purple-400">3</div>
+                                    <div class="text-xs text-slate-500">Agent 协作</div>
+                                </div>
+                                <div class="text-center p-3 bg-slate-800/50 rounded-lg">
+                                    <div class="text-2xl font-bold text-yellow-400">100%</div>
+                                    <div class="text-xs text-slate-500">成功率</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 表单预览和代码 -->
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="bg-slate-800/50 backdrop-blur rounded-2xl border border-slate-700/50 overflow-hidden card-hover">
+                    <div class="bg-slate-900/50 px-5 py-4 border-b border-slate-700/50 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="flex gap-1.5">
+                                <span class="w-3 h-3 rounded-full bg-red-500"></span>
+                                <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
+                                <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                            </div>
+                            <span class="text-sm text-slate-400">表单预览 - #001</span>
+                        </div>
+                        <button onclick="copyCode()" class="text-xs text-slate-500 hover:text-slate-300 transition flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                            复制代码
+                        </button>
+                    </div>
+                    <div class="p-5">
+                        <style>
+                            .preview-form input, .preview-form select, .preview-form textarea { width: 100%; padding: 10px 14px; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 8px; color: white; font-size: 14px; }
+                            .preview-form input:focus { outline: none; border-color: #3B82F6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
+                            .preview-form label { display: block; font-size: 13px; font-weight: 500; color: #94A3B8; margin-bottom: 6px; }
+                            .preview-form .form-group { margin-bottom: 16px; }
+                            .preview-form .btn-submit { background: linear-gradient(135deg, #3B82F6, #8B5CF6); color: white; padding: 12px 24px; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; width: 100%; }
+                            .preview-form .required-star { color: #EF4444; margin-left: 2px; }
+                            .preview-form .hint { font-size: 11px; color: #64748B; margin-top: 4px; }
+                        </style>
+                        <div class="preview-form bg-slate-900/50 p-6 rounded-xl">
+                            <form onsubmit="event.preventDefault(); alert('提交成功！');">
+                                <div class="form-group"><label>用户名<span class="required-star">*</span></label><input type="text" placeholder="请输入用户名" /><p class="hint">用户名长度为4-20个字符</p></div>
+                                <div class="form-group"><label>邮箱<span class="required-star">*</span></label><input type="email" placeholder="请输入邮箱地址" /></div>
+                                <div class="form-group"><label>密码<span class="required-star">*</span></label><input type="password" placeholder="请输入密码" /><p class="hint">密码至少6位</p></div>
+                                <div class="form-group"><label>确认密码<span class="required-star">*</span></label><input type="password" placeholder="请再次输入密码" /></div>
+                                <div class="mt-6"><button type="submit" class="btn-submit">立即注册</button></div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/50 backdrop-blur rounded-2xl border border-slate-700/50 overflow-hidden card-hover">
+                    <div class="bg-slate-900/50 px-5 py-4 border-b border-slate-700/50 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="flex gap-1.5">
+                                <span class="w-3 h-3 rounded-full bg-red-500"></span>
+                                <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
+                                <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                            </div>
+                            <span class="text-sm text-slate-400">生成的代码</span>
+                        </div>
+                    </div>
+                    <div class="p-5 max-h-[400px] overflow-auto custom-scrollbar">
+                        <pre class="text-sm leading-relaxed font-mono"><code class="text-slate-300"><span class="text-slate-500">&lt;!-- 用户注册表单 --&gt;</span>
+<span class="text-pink-400">&lt;form&gt;</span>
+  <span class="text-pink-400">&lt;div</span> <span class="text-blue-400">class</span>=<span class="text-green-400">"form-group"</span><span class="text-pink-400">&gt;</span>
+    <span class="text-pink-400">&lt;label&gt;</span>用户名<span class="text-pink-400">&lt;/label&gt;</span>
+    <span class="text-pink-400">&lt;input</span> <span class="text-blue-400">type</span>=<span class="text-green-400">"text"</span> <span class="text-blue-400">required</span> <span class="text-pink-400">/&gt;</span>
+  <span class="text-pink-400">&lt;/div&gt;</span>
+  <span class="text-pink-400">&lt;div</span> <span class="text-blue-400">class</span>=<span class="text-green-400">"form-group"</span><span class="text-pink-400">&gt;</span>
+    <span class="text-pink-400">&lt;label&gt;</span>邮箱<span class="text-pink-400">&lt;/label&gt;</span>
+    <span class="text-pink-400">&lt;input</span> <span class="text-blue-400">type</span>=<span class="text-green-400">"email"</span> <span class="text-blue-400">required</span> <span class="text-pink-400">/&gt;</span>
+  <span class="text-pink-400">&lt;/div&gt;</span>
+  <span class="text-pink-400">&lt;div</span> <span class="text-blue-400">class</span>=<span class="text-green-400">"form-group"</span><span class="text-pink-400">&gt;</span>
+    <span class="text-pink-400">&lt;label&gt;</span>密码<span class="text-pink-400">&lt;/label&gt;</span>
+    <span class="text-pink-400">&lt;input</span> <span class="text-blue-400">type</span>=<span class="text-green-400">"password"</span> <span class="text-blue-400">minlength</span>=<span class="text-green-400">"6"</span> <span class="text-blue-400">required</span> <span class="text-pink-400">/&gt;</span>
+  <span class="text-pink-400">&lt;/div&gt;</span>
+  <span class="text-pink-400">&lt;button</span> <span class="text-blue-400">type</span>=<span class="text-green-400">"submit"</span><span class="text-pink-400">&gt;</span>立即注册<span class="text-pink-400">&lt;/button&gt;</span>
+<span class="text-pink-400">&lt;/form&gt;</span></code></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 功能特性 -->
+        <div class="mt-12 grid md:grid-cols-3 gap-6">
+            <div class="bg-slate-800/30 rounded-xl p-6 border border-slate-700/30 card-hover">
+                <div class="w-12 h-12 rounded-xl bg-blue-500/20 flex items-center justify-center mb-4">
+                    <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                </div>
+                <h3 class="text-lg font-semibold mb-2">AI 智能生成</h3>
+                <p class="text-slate-400 text-sm">基于自然语言处理，自动理解表单需求，生成结构化的表单代码。</p>
+            </div>
+            <div class="bg-slate-800/30 rounded-xl p-6 border border-slate-700/30 card-hover">
+                <div class="w-12 h-12 rounded-xl bg-purple-500/20 flex items-center justify-center mb-4">
+                    <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </div>
+                <h3 class="text-lg font-semibold mb-2">多 Agent 协作</h3>
+                <p class="text-slate-400 text-sm">Intent、Builder、Validator 三大 Agent 协同工作，智能解析并生成最优表单。</p>
+            </div>
+            <div class="bg-slate-800/30 rounded-xl p-6 border border-slate-700/30 card-hover">
+                <div class="w-12 h-12 rounded-xl bg-green-500/20 flex items-center justify-center mb-4">
+                    <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+                </div>
+                <h3 class="text-lg font-semibold mb-2">一键复制</h3>
+                <p class="text-slate-400 text-sm">生成干净的 HTML 代码，一键复制即可在项目中使用。</p>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="border-t border-slate-800 mt-16 py-8 text-center text-slate-500 text-sm">
+        <p>AI Form Builder - 低代码表单生成平台 | Powered by Multi-Agent System</p>
+    </footer>
+
+    <script>
+        let generatedHTML = '';
+        let selectedRow = null;
+        
+        function switchMode(mode) {
+            document.getElementById('tab-running').classList.toggle('active', mode === 'running');
+            document.getElementById('tab-completed').classList.toggle('active', mode === 'completed');
+            document.getElementById('panel-running').classList.toggle('hidden', mode !== 'running');
+            document.getElementById('panel-completed').classList.toggle('hidden', mode !== 'completed');
+        }
+        
+        const tasks = [
+            { id: 1, name: '接收用户需求', icon: '📥' },
+            { id: 2, name: '意图识别与分析', icon: '🧠' },
+            { id: 3, name: '生成表单结构', icon: '🏗️' },
+            { id: 4, name: '生成样式代码', icon: '🎨' },
+            { id: 5, name: '数据验证规则', icon: '✅' },
+            { id: 6, name: '最终渲染输出', icon: '✨' }
+        ];
+        
+        function initTaskList() {
+            const container = document.getElementById('taskListRunning');
+            container.innerHTML = tasks.map(task => `
+                <div id="task-${task.id}" class="flex items-center gap-3 p-2 rounded-lg bg-slate-700/30 transition-all">
+                    <span class="text-lg">${task.icon}</span>
+                    <div class="flex-1"><div class="text-sm">${task.name}</div><div class="text-xs text-slate-500" id="task-status-${task.id}">等待中</div></div>
+                    <div id="task-icon-${task.id}" class="w-5 h-5 flex items-center justify-center text-slate-500">⏳</div>
+                </div>
+            `).join('');
+        }
+        
+        function initAgentState() {
+            const container = document.getElementById('agentStateRunning');
+            container.innerHTML = ['Intent Agent', 'Builder Agent', 'Validator Agent'].map(name => `
+                <div class="flex items-center gap-3 p-2 rounded-lg bg-slate-700/30">
+                    <div id="agent-indicator-${name.replace(' ', '-')}" class="w-8 h-8 rounded-full bg-slate-600 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                    </div>
+                    <div class="flex-1"><div class="text-sm font-medium">${name}</div><div class="text-xs text-slate-500" id="agent-desc-${name.replace(' ', '-')}">待机中</div></div>
+                    <div id="agent-dot-${name.replace(' ', '-')}" class="w-2 h-2 rounded-full bg-slate-500"></div>
+                </div>
+            `).join('');
+        }
+        
+        function addLog(type, message) {
+            const container = document.getElementById('logContainerRunning');
+            const time = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+            const typeColors = { info: 'text-slate-400', process: 'text-blue-400', success: 'text-green-400' };
+            const icons = { info: '💬', process: '⚙️', success: '✅' };
+            const logEl = document.createElement('div');
+            logEl.className = `flex items-start gap-2 py-1 log-new ${typeColors[type]}`;
+            logEl.innerHTML = `<span class="opacity-50">${time}</span><span>${icons[type]}</span><span class="flex-1">${message}</span>`;
+            container.appendChild(logEl);
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        function updateTask(taskId, status) {
+            const statusEl = document.getElementById(`task-status-${taskId}`);
+            const iconEl = document.getElementById(`task-icon-${taskId}`);
+            const taskEl = document.getElementById(`task-${taskId}`);
+            const configs = { pending: { text: '等待中', class: 'text-slate-500', icon: '⏳' }, running: { text: '执行中...', class: 'text-blue-400', icon: '🔄' }, success: { text: '已完成', class: 'text-green-400', icon: '✅' } };
+            const config = configs[status];
+            if (statusEl) { statusEl.textContent = config.text; statusEl.className = `text-xs ${config.class}`; }
+            if (iconEl) { iconEl.innerHTML = config.icon; iconEl.className = `w-5 h-5 flex items-center justify-center ${config.class}`; }
+            if (taskEl && status === 'running') taskEl.classList.add('bg-blue-500/20', 'border', 'border-blue-500/30');
+            else if (taskEl && status === 'success') { taskEl.classList.remove('bg-blue-500/20', 'border', 'border-blue-500/30'); taskEl.classList.add('bg-green-500/10'); }
+        }
+        
+        function updateAgent(agentName, status) {
+            const indicator = document.getElementById(`agent-indicator-${agentName}`);
+            const dot = document.getElementById(`agent-dot-${agentName}`);
+            const desc = document.getElementById(`agent-desc-${agentName}`);
+            const configs = { idle: { bg: 'bg-slate-600', dot: 'bg-slate-500', text: '待机中' }, running: { bg: 'bg-blue-500', dot: 'bg-blue-400 animate-pulse-dot', text: '执行中...' }, success: { bg: 'bg-green-500', dot: 'bg-green-400', text: '已完成' } };
+            const config = configs[status];
+            if (indicator) indicator.className = `w-8 h-8 rounded-full ${config.bg} flex items-center justify-center`;
+            if (dot) dot.className = `w-2 h-2 rounded-full ${config.dot}`;
+            if (desc) desc.textContent = config.text;
+        }
+        
+        function updateProgress(percent, completed, total) {
+            document.getElementById('overallProgressRunning').textContent = percent;
+            document.getElementById('progressBarRunning').style.width = `${percent}%`;
+            document.getElementById('taskCountRunning').textContent = `${completed} / ${total} 任务完成`;
+        }
+        
+        function resetAll() {
+            document.getElementById('logContainerRunning').innerHTML = '';
+            document.getElementById('overallProgressRunning').textContent = '0';
+            document.getElementById('progressBarRunning').style.width = '0%';
+            document.getElementById('taskCountRunning').textContent = '0 / 6 任务完成';
+            tasks.forEach(task => updateTask(task.id, 'pending'));
+            ['Intent-Agent', 'Builder-Agent', 'Validator-Agent'].forEach(name => updateAgent(name, 'idle'));
+        }
+        
+        async function startDemo() {
+            resetAll();
+            switchMode('running');
+            
+            const steps = [
+                async () => { updateAgent('Intent-Agent', 'running'); addLog('info', '用户提交需求：创建用户注册表单'); await sleep(400); updateTask(1, 'running'); addLog('process', '正在解析自然语言输入...'); await sleep(600); updateTask(1, 'success'); addLog('success', '识别到表单类型：注册表单 ✓'); },
+                async () => { updateTask(2, 'running'); addLog('info', 'Intent Agent 开始分析字段需求...'); await sleep(500); addLog('process', '提取表单字段：用户名, 邮箱, 密码...'); await sleep(700); updateTask(2, 'success'); updateAgent('Intent-Agent', 'success'); addLog('success', '意图分析完成 ✓'); },
+                async () => { updateAgent('Builder-Agent', 'running'); updateTask(3, 'running'); addLog('info', 'Builder Agent 开始构建表单结构...'); await sleep(400); addLog('process', '生成 HTML 标签结构...'); await sleep(500); updateTask(3, 'success'); updateTask(4, 'running'); addLog('info', 'Builder Agent 生成样式代码...'); await sleep(500); updateTask(4, 'success'); updateAgent('Builder-Agent', 'success'); addLog('success', '样式代码生成完成 ✓'); },
+                async () => { updateAgent('Validator-Agent', 'running'); updateTask(5, 'running'); addLog('info', 'Validator Agent 添加验证规则...'); await sleep(400); addLog('process', '添加必填字段验证...'); await sleep(300); addLog('process', '添加密码强度验证...'); await sleep(400); updateTask(5, 'success'); updateAgent('Validator-Agent', 'success'); addLog('success', '验证规则添加完成 ✓'); },
+                async () => { updateTask(6, 'running'); addLog('info', 'Renderer Agent 渲染表单预览...'); await sleep(500); updateTask(6, 'success'); addLog('success', '🎉 表单生成完成！'); updateProgress(100, 6, 6); document.getElementById('agentStatusRunning').innerHTML = '<span class="w-2 h-2 bg-green-400 rounded-full"></span>已完成'; document.getElementById('agentStatusRunning').className = 'text-sm text-green-400 flex items-center gap-2'; await sleep(500); switchMode('completed'); }
+            ];
+            
+            for (let i = 0; i < steps.length; i++) { await steps[i](); updateProgress(Math.round(((i + 1) / 6) * 100), i + 1, 6); await sleep(300); }
+        }
+        
+        function selectRow(row, taskId) {
+            if (selectedRow) selectedRow.classList.remove('table-row-selected');
+            row.classList.add('table-row-selected');
+            selectedRow = row;
+        }
+        
+        function viewDetail(taskId) { alert(`查看任务 ${taskId} 详情`); }
+        function copyTask(taskId) { alert(`复制任务 ${taskId} 代码`); }
+        function deleteTask(taskId) { alert(`删除任务 ${taskId}`); }
+        function retryTask(taskId) { alert(`重试任务 ${taskId}`); }
+        function copyCode() { alert('代码已复制到剪贴板！'); }
+        function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            initTaskList();
+            initAgentState();
+            // 默认选中第一行
+            document.getElementById('row-task-001').classList.add('table-row-selected');
+            selectedRow = document.getElementById('row-task-001');
+        });
+    </script>
+</body>
+</html>
